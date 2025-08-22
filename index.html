@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ميزان الذكر</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+        body {
+            font-family: 'Tajawal', sans-serif;
+            direction: rtl; /* Set direction to right-to-left for Arabic */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div class="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-xl w-full max-w-md mx-auto">
+
+        <!-- Header Section -->
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-green-600 dark:text-green-400">ميزان الذكر</h1>
+            <p class="mt-2 text-gray-600 dark:text-gray-400 text-lg">
+                فَقُلْتُ اسْتَغْفِرُوا رَبَّكُمْ إِنَّهُ كَانَ غَفَّارًا (10) يُرْسِلِ السَّمَاءَ عَلَيْكُم مِّدْرَارًا (11) وَيُمْدِدْكُم بِأَمْوَالٍ وَبَنِينَ وَيَجْعَل لَّكُمْ جَنَّاتٍ وَيَجْعَل لَّكُمْ أَنْهَارًا (12)
+            </p>
+        </header>
+
+        <!-- Input Form -->
+        <form id="dhikr-form" class="space-y-4">
+            <div>
+                <label for="userName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    اسمك (كما سجلته أول مرة)
+                </label>
+                <input type="text" id="userName" name="userName" required class="w-full px-4 py-2 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors">
+            </div>
+
+            <div>
+                <label for="dhikrCount" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    عدد مرات الاستغفار
+                </label>
+                <input type="number" id="dhikrCount" name="dhikrCount" required min="1" class="w-full px-4 py-2 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500 dark:focus:ring-green-400 transition-colors">
+            </div>
+
+            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600 text-white font-bold py-3 rounded-xl transition-colors duration-300 shadow-lg hover:shadow-xl">
+                أضف الاستغفار
+            </button>
+        </form>
+
+        <!-- Message and Display Section -->
+        <div id="messageBox" class="mt-6 text-center text-sm font-medium"></div>
+
+        <div id="resultSection" class="mt-6 text-center border-t border-gray-200 dark:border-gray-700 pt-6">
+            <p class="text-gray-600 dark:text-gray-400">مجموع استغفارك الكلي:</p>
+            <p id="totalCount" class="mt-2 text-4xl font-extrabold text-green-700 dark:text-green-300">0</p>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Get references to DOM elements
+        const dhikrForm = document.getElementById('dhikr-form');
+        const userNameInput = document.getElementById('userName');
+        const dhikrCountInput = document.getElementById('dhikrCount');
+        const totalCountDisplay = document.getElementById('totalCount');
+        const messageBox = document.getElementById('messageBox');
+
+        // Function to display a message to the user
+        function showMessage(message, type = 'success') {
+            messageBox.textContent = message;
+            if (type === 'success') {
+                messageBox.className = 'mt-6 text-center text-sm font-medium text-green-600 dark:text-green-400';
+            } else if (type === 'error') {
+                messageBox.className = 'mt-6 text-center text-sm font-medium text-red-600 dark:text-red-400';
+            } else {
+                 messageBox.className = 'mt-6 text-center text-sm font-medium text-gray-600 dark:text-gray-400';
+            }
+        }
+
+        // Function to update the displayed total count from localStorage
+        function updateTotalCount(name) {
+            const sanitizedName = name.replace(/ /g, '');
+            // Get the user data from localStorage using the sanitized name as the key
+            const userData = JSON.parse(localStorage.getItem(sanitizedName));
+            if (userData) {
+                totalCountDisplay.textContent = userData.totalCount;
+            } else {
+                totalCountDisplay.textContent = '0';
+            }
+        }
+
+        // Event listener for form submission
+        dhikrForm.addEventListener('submit', function(event) {
+            event.preventDefault(); // Prevent the default form submission
+
+            const userName = userNameInput.value.trim();
+            const sanitizedName = userName.replace(/ /g, '');
+            const dhikrCount = parseInt(dhikrCountInput.value, 10);
+
+            // Basic validation
+            if (!sanitizedName || isNaN(dhikrCount) || dhikrCount <= 0) {
+                showMessage('من فضلك أدخل اسمًا ورقمًا صحيحًا.', 'error');
+                return;
+            }
+
+            // Get the data from localStorage
+            let userData = JSON.parse(localStorage.getItem(sanitizedName));
+
+            // If user exists, update their count. Otherwise, create a new entry.
+            if (userData) {
+                userData.totalCount += dhikrCount;
+            } else {
+                userData = {
+                    totalCount: dhikrCount
+                };
+            }
+
+            // Save the updated data back to localStorage
+            localStorage.setItem(sanitizedName, JSON.stringify(userData));
+
+            // Update the display with the new total
+            updateTotalCount(sanitizedName);
+
+            // Show a success message
+            showMessage(`تم إضافة ${dhikrCount} استغفار. جزاك الله خيرًا يا ${userName}!`);
+            
+            // Clear the count input for the next entry
+            dhikrCountInput.value = '';
+        });
+
+        // Event listener to update total count when the name input changes
+        userNameInput.addEventListener('input', function() {
+            const userName = userNameInput.value.trim();
+            updateTotalCount(userName);
+        });
+        
+        // Initial update when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+             updateTotalCount(userNameInput.value.trim());
+        });
+    </script>
+
+</body>
+</html>
